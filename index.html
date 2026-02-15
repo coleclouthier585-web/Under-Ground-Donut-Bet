@@ -1,0 +1,1290 @@
+==== FILE: package.json ====
+{
+  "name": "underground-donut-bet",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "@vercel/kv": "^2.0.0",
+    "bcryptjs": "^2.4.3"
+  }
+}
+
+==== FILE: vercel.json ====
+{
+  "functions": {
+    "api/**/*.js": { "runtime": "nodejs18.x" }
+  }
+}
+
+==== FILE: index.html ====
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Underground Donut Bet</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="container">
+
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo"></div>
+        <div>
+          <h1>Underground Donut Bet</h1>
+          <div class="tag">Donut SMP • Purple Underground Casino</div>
+        </div>
+      </div>
+      <div class="row" style="align-items:center;justify-content:flex-end">
+        <span class="pill" id="pillUser">Not logged in</span>
+        <button class="btn ghost" id="btnAdmin">Admin</button>
+        <button class="btn" id="btnLogout" style="display:none">Logout</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="hd">
+          <h2>Games</h2>
+          <div class="pill">Risk is the point. Play smart.</div>
+        </div>
+        <div class="bd">
+          <div class="kpi">
+            <div class="box">
+              <div class="lbl">Balance</div>
+              <div class="val" id="balance">—</div>
+            </div>
+            <div class="box">
+              <div class="lbl">Quick Bets</div>
+              <div class="val" style="font-size:12px;color:var(--muted)">10k • 500k • 1m • 5m</div>
+            </div>
+          </div>
+
+          <div class="sep"></div>
+
+          <div class="gameTabs">
+            <div class="tab active" data-tab="blackjack">Blackjack</div>
+            <div class="tab" data-tab="coinflip">Coin Flip</div>
+            <div class="tab" data-tab="crash">Crash</div>
+          </div>
+
+          <div class="gamePanel" id="panel_blackjack"></div>
+          <div class="gamePanel" id="panel_coinflip" style="display:none"></div>
+          <div class="gamePanel" id="panel_crash" style="display:none"></div>
+
+          <div class="sep"></div>
+
+          <div class="notice">
+            Deposits/Withdrawals are <b>manual</b>. Usually ~5 minutes, can take up to <b>30 minutes</b>.
+            Your order will show in your history and in the admin panel for confirmation.
+          </div>
+
+          <div class="footer">Underground Donut Bet • Play at your own risk.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="hd"><h2>Account</h2><span class="badge" id="authState">guest</span></div>
+        <div class="bd">
+
+          <div id="authForms">
+            <div class="row">
+              <input class="input" id="ign" placeholder="In-game name (IGN)" />
+              <input class="input" id="pw" placeholder="Password" type="password" />
+            </div>
+            <div class="row" style="margin-top:10px">
+              <button class="btn primary" id="btnLogin">Login</button>
+              <button class="btn" id="btnRegister">Sign up (get 10k once)</button>
+            </div>
+            <div class="notice" style="margin-top:10px">
+              Signup bonus is <b>10,000</b> once per account. No second claims.
+            </div>
+          </div>
+
+          <div id="banking" style="display:none">
+            <div class="row">
+              <input class="input" id="amt" placeholder="Amount (e.g. 500000)" inputmode="numeric" />
+              <input class="input" id="note" placeholder="Note (tx info / where you sent from)" />
+            </div>
+            <div class="row" style="margin-top:10px">
+              <button class="btn good" id="btnDeposit">Create Deposit</button>
+              <button class="btn danger" id="btnWithdraw">Create Withdraw (min 500k)</button>
+            </div>
+
+            <div class="sep"></div>
+
+            <div class="hd" style="padding:0;border:none;justify-content:space-between">
+              <h2 style="margin:0;font-size:14px">Your Orders</h2>
+              <button class="btn" id="btnRefreshOrders">Refresh</button>
+            </div>
+            <div style="height:10px"></div>
+            <div class="orders" id="orders"></div>
+
+            <div class="sep"></div>
+
+            <div class="hd" style="padding:0;border:none">
+              <h2 style="margin:0;font-size:14px">Discord</h2>
+            </div>
+            <div style="height:10px"></div>
+
+            <div class="order">
+              <div class="top">
+                <div>
+                  <div style="font-weight:800">Join the Underground</div>
+                  <div class="meta">Live drops • promos • proof • chaos</div>
+                </div>
+                <span class="badge confirmed">Interactive</span>
+              </div>
+              <div class="sep"></div>
+              <div class="row">
+                <button class="btn primary" id="btnOpenDiscord">Open Invite</button>
+                <button class="btn" id="btnCopyDiscord">Copy Invite</button>
+              </div>
+              <div class="meta" style="margin-top:10px;word-break:break-all">
+                Invite: <span id="discordLink">https://discord.gg/hugP86haqm</span>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
+
+==== FILE: admin.html ====
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Admin • Underground Donut Bet</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="container">
+
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo"></div>
+        <div>
+          <h1>Admin Panel</h1>
+          <div class="tag">Confirm deposits & withdrawals • Manual routing</div>
+        </div>
+      </div>
+      <div class="row" style="align-items:center;justify-content:flex-end">
+        <button class="btn ghost" onclick="window.location.href='/'">Back to Site</button>
+        <button class="btn" id="btnAdminLogout" style="display:none">Logout</button>
+      </div>
+    </div>
+
+    <div class="grid" style="grid-template-columns:1fr">
+      <div class="card">
+        <div class="hd">
+          <h2>Orders</h2>
+          <div class="row">
+            <button class="btn" id="btnRefresh">Refresh</button>
+          </div>
+        </div>
+        <div class="bd">
+
+          <div id="adminLogin">
+            <div class="notice">
+              Admin access code required. Default is <b>1871</b> (change with Vercel env var <code>ADMIN_CODE</code>).
+            </div>
+            <div class="row" style="margin-top:10px">
+              <input class="input" id="code" placeholder="Admin code" />
+              <button class="btn primary" id="btnAdminLogin">Enter</button>
+            </div>
+          </div>
+
+          <div id="adminBody" style="display:none">
+            <div class="notice">
+              Confirming a <b>deposit</b> adds funds. Confirming a <b>withdraw</b> subtracts funds (only if user still has balance).
+            </div>
+            <div class="sep"></div>
+            <div class="orders" id="orders"></div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="/admin.js"></script>
+</body>
+</html>
+
+==== FILE: styles.css ====
+:root{
+  --bg:#0b0614;
+  --text:#efe9ff;
+  --muted:#b8a9da;
+  --purple:#9b5cff;
+  --purple2:#6b2cff;
+  --border:rgba(155,92,255,.22);
+  --good:#58ffb3;
+  --bad:#ff5c8a;
+  --warn:#ffd86b;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+  color:var(--text);
+  background:
+    radial-gradient(900px 500px at 15% 10%, rgba(155,92,255,.18), transparent 60%),
+    radial-gradient(900px 500px at 85% 25%, rgba(107,44,255,.14), transparent 55%),
+    radial-gradient(600px 420px at 60% 80%, rgba(155,92,255,.12), transparent 60%),
+    var(--bg);
+}
+.container{max-width:1100px;margin:0 auto;padding:22px}
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 16px;border:1px solid var(--border);
+  background:linear-gradient(180deg, rgba(18,10,34,.85), rgba(10,6,20,.65));
+  border-radius:18px;
+  box-shadow:0 10px 40px rgba(0,0,0,.35);
+  position:sticky;top:14px;backdrop-filter: blur(10px); z-index:10;
+}
+.brand{display:flex;gap:12px;align-items:center;}
+.logo{
+  width:38px;height:38px;border-radius:12px;
+  background:
+    radial-gradient(12px 12px at 35% 35%, rgba(255,255,255,.20), transparent 60%),
+    linear-gradient(135deg, var(--purple), var(--purple2));
+  box-shadow:0 0 0 2px rgba(155,92,255,.25), 0 18px 40px rgba(155,92,255,.15);
+}
+.brand h1{font-size:16px;margin:0;letter-spacing:.4px}
+.brand .tag{font-size:12px;color:var(--muted);margin-top:2px}
+.btn{
+  border:1px solid var(--border);
+  background:linear-gradient(180deg, rgba(155,92,255,.18), rgba(155,92,255,.08));
+  color:var(--text);
+  padding:10px 12px;border-radius:12px;
+  cursor:pointer;
+  transition:.15s transform, .15s filter, .15s border;
+}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.08);border-color:rgba(155,92,255,.45)}
+.btn.primary{
+  border-color:rgba(155,92,255,.55);
+  background:linear-gradient(135deg, rgba(155,92,255,.85), rgba(107,44,255,.85));
+}
+.btn.ghost{background:transparent}
+.btn.danger{border-color:rgba(255,92,138,.35);background:linear-gradient(180deg, rgba(255,92,138,.20), rgba(255,92,138,.08))}
+.btn.good{border-color:rgba(88,255,179,.35);background:linear-gradient(180deg, rgba(88,255,179,.18), rgba(88,255,179,.06))}
+.grid{margin-top:18px;display:grid;gap:14px;grid-template-columns: 1.2fr .8fr;}
+@media(max-width:960px){.grid{grid-template-columns:1fr}}
+.card{
+  border:1px solid var(--border);
+  background:linear-gradient(180deg, rgba(18,10,34,.9), rgba(10,6,20,.72));
+  border-radius:18px;
+  box-shadow:0 18px 60px rgba(0,0,0,.35);
+  overflow:hidden;
+}
+.card .hd{padding:14px 16px;border-bottom:1px solid rgba(155,92,255,.18);display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.card .hd h2{margin:0;font-size:14px;letter-spacing:.35px}
+.card .bd{padding:16px}
+.pill{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);border:1px solid rgba(155,92,255,.18);background:rgba(0,0,0,.18);padding:8px 10px;border-radius:999px;}
+.kpi{display:flex;gap:10px;flex-wrap:wrap}
+.kpi .box{flex:1;min-width:160px;border:1px solid rgba(155,92,255,.18);background:linear-gradient(180deg, rgba(155,92,255,.10), rgba(0,0,0,.12));border-radius:16px;padding:12px 12px;}
+.kpi .box .lbl{font-size:12px;color:var(--muted)}
+.kpi .box .val{font-size:18px;margin-top:4px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.input{width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(155,92,255,.22);background:rgba(0,0,0,.22);color:var(--text);outline:none;}
+.input:focus{border-color:rgba(155,92,255,.55)}
+.sep{height:1px;background:rgba(155,92,255,.16);margin:12px 0}
+.notice{border:1px dashed rgba(255,216,107,.35);background:rgba(255,216,107,.08);color:var(--warn);padding:10px 12px;border-radius:14px;font-size:12px; line-height:1.35;}
+.orders{display:flex;flex-direction:column;gap:10px}
+.order{border:1px solid rgba(155,92,255,.18);background:rgba(0,0,0,.18);border-radius:14px;padding:10px 12px;}
+.order .top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.meta{font-size:12px;color:var(--muted)}
+.badge{font-size:11px;padding:4px 8px;border-radius:999px;border:1px solid rgba(155,92,255,.25);color:var(--muted)}
+.badge.pending{border-color:rgba(255,216,107,.35);color:var(--warn)}
+.badge.confirmed{border-color:rgba(88,255,179,.35);color:var(--good)}
+.badge.rejected{border-color:rgba(255,92,138,.35);color:var(--bad)}
+.gameTabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{padding:8px 10px;border-radius:12px;border:1px solid rgba(155,92,255,.18);background:rgba(0,0,0,.12);cursor:pointer;font-size:12px;color:var(--muted)}
+.tab.active{border-color:rgba(155,92,255,.55);color:var(--text);background:rgba(155,92,255,.10)}
+.big{font-size:28px;font-weight:800; letter-spacing:.4px;background:linear-gradient(135deg, var(--purple), #fff);-webkit-background-clip:text;background-clip:text;color:transparent;}
+.cards{display:flex;gap:8px;flex-wrap:wrap}
+.cardMini{width:52px;height:70px;border-radius:14px;border:1px solid rgba(155,92,255,.20);background:linear-gradient(180deg, rgba(0,0,0,.25), rgba(155,92,255,.05));display:flex;align-items:center;justify-content:center;font-weight:700;}
+.crashTrack{height:80px;border-radius:16px;border:1px solid rgba(155,92,255,.20);background:linear-gradient(180deg, rgba(0,0,0,.30), rgba(155,92,255,.06));display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;}
+.footer{margin-top:16px;color:rgba(255,255,255,.45);font-size:12px;text-align:center}
+
+==== FILE: app.js ====
+const $ = (id) => document.getElementById(id);
+const discordInvite = "https://discord.gg/hugP86haqm";
+const state = { me: null, crashAnim: null };
+
+function fmt(n){ if (n == null) return "—"; return Number(n).toLocaleString(); }
+function esc(s){
+  return String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;").replaceAll("'","&#039;");
+}
+async function api(path, method="GET", body){
+  const res = await fetch(path, {
+    method,
+    headers: body ? {"Content-Type":"application/json"} : undefined,
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const data = await res.json().catch(()=> ({}));
+  if (!res.ok) throw new Error(data.error || "Request failed");
+  return data;
+}
+function quickBetsHtml(onclickName){
+  const bets = [10000, 500000, 1000000, 5000000];
+  return `<div class="row" style="margin-top:10px">
+    ${bets.map(b=>`<button class="btn" onclick="${onclickName}(${b})">${b>=1000000 ? (b/1000000)+'m' : (b/1000)+'k'}</button>`).join("")}
+  </div>`;
+}
+
+// Auth
+$("btnRegister").onclick = async () => {
+  try{
+    const ign = $("ign").value.trim();
+    const password = $("pw").value;
+    const out = await api("/api/auth-register","POST",{ ign, password });
+    alert(out.message || "Registered!");
+  }catch(e){ alert(e.message); }
+};
+$("btnLogin").onclick = async () => {
+  try{
+    const ign = $("ign").value.trim();
+    const password = $("pw").value;
+    await api("/api/auth-login","POST",{ ign, password });
+    await refreshMe();
+  }catch(e){ alert(e.message); }
+};
+$("btnLogout").onclick = async () => {
+  await api("/api/auth-logout","POST",{});
+  await refreshMe();
+};
+$("btnAdmin").onclick = () => window.location.href = "/admin.html";
+
+// Banking
+$("btnDeposit").onclick = async () => {
+  try{
+    const amount = Number($("amt").value);
+    const note = $("note").value.trim();
+    const out = await api("/api/orders-deposit","POST",{ amount, note });
+    alert(out.message);
+    $("amt").value=""; $("note").value="";
+    await refreshOrders();
+  }catch(e){ alert(e.message); }
+};
+$("btnWithdraw").onclick = async () => {
+  try{
+    const amount = Number($("amt").value);
+    const note = $("note").value.trim();
+    const out = await api("/api/orders-withdraw","POST",{ amount, note });
+    alert(out.message);
+    $("amt").value=""; $("note").value="";
+    await refreshOrders();
+  }catch(e){ alert(e.message); }
+};
+$("btnRefreshOrders").onclick = refreshOrders;
+
+// Discord
+$("btnOpenDiscord").onclick = () => window.open(discordInvite, "_blank");
+$("btnCopyDiscord").onclick = async () => {
+  try{ await navigator.clipboard.writeText(discordInvite); alert("Invite copied!"); }
+  catch{ alert("Copy failed:\n" + discordInvite); }
+};
+
+// Tabs
+document.querySelectorAll(".tab").forEach(t => {
+  t.onclick = () => {
+    document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+    t.classList.add("active");
+    const tab = t.dataset.tab;
+    ["blackjack","coinflip","crash"].forEach(n => {
+      $("panel_"+n).style.display = (n===tab) ? "" : "none";
+    });
+  };
+});
+
+// Orders
+async function refreshOrders(){
+  if (!state.me) return;
+  const data = await api("/api/orders-mine");
+  const root = $("orders");
+  root.innerHTML = "";
+  if (!data.orders.length){
+    root.innerHTML = `<div class="meta">No orders yet.</div>`;
+    return;
+  }
+  for (const o of data.orders){
+    root.innerHTML += `
+      <div class="order">
+        <div class="top">
+          <div style="font-weight:900">${o.type.toUpperCase()} • ${fmt(o.amount)}</div>
+          <span class="badge ${o.status}">${o.status}</span>
+        </div>
+        <div class="meta">#${o.id} • ${o.created_at}</div>
+        ${o.note ? `<div class="meta">Note: ${esc(o.note)}</div>` : ""}
+      </div>
+    `;
+  }
+}
+
+async function refreshMe(){
+  try{
+    const data = await api("/api/me");
+    state.me = data.user;
+
+    $("authForms").style.display = "none";
+    $("banking").style.display = "";
+    $("btnLogout").style.display = "";
+    $("pillUser").textContent = `IGN: ${state.me.ign}`;
+    $("authState").textContent = "logged in";
+    $("authState").className = "badge confirmed";
+    $("balance").textContent = fmt(state.me.balance);
+
+    await refreshOrders();
+    await refreshBlackjackState();
+  }catch{
+    state.me = null;
+    $("authForms").style.display = "";
+    $("banking").style.display = "none";
+    $("btnLogout").style.display = "none";
+    $("pillUser").textContent = "Not logged in";
+    $("authState").textContent = "guest";
+    $("authState").className = "badge";
+    $("balance").textContent = "—";
+  }
+}
+
+// Games
+function renderCoinflip(){
+  $("panel_coinflip").innerHTML = `
+    <div class="big">Coin Flip</div>
+    <div class="meta">Pick a side. Win pays <b>1.96× profit</b>.</div>
+    <div class="sep"></div>
+    <div class="row">
+      <input class="input" id="cf_bet" placeholder="Bet amount" inputmode="numeric" />
+      <select class="input" id="cf_pick">
+        <option value="heads">Heads</option>
+        <option value="tails">Tails</option>
+      </select>
+    </div>
+    ${quickBetsHtml("setCoinBet")}
+    <div class="row" style="margin-top:10px">
+      <button class="btn primary" id="cf_play">Flip</button>
+    </div>
+    <div class="sep"></div>
+    <div class="pill" id="cf_out">Ready.</div>
+  `;
+  window.setCoinBet = (n) => $("cf_bet").value = n;
+  $("cf_play").onclick = async () => {
+    try{
+      const bet = Number($("cf_bet").value);
+      const pick = $("cf_pick").value;
+      const out = await api("/api/game-coinflip","POST",{ bet, pick });
+      $("balance").textContent = fmt(out.balance);
+      $("cf_out").innerHTML = out.win
+        ? `Result: <b>${out.result.toUpperCase()}</b> • WIN • Payout: <b>${fmt(out.payout)}</b>`
+        : `Result: <b>${out.result.toUpperCase()}</b> • Lost.`;
+    }catch(e){ alert(e.message); }
+  };
+}
+
+function renderCrash(){
+  $("panel_crash").innerHTML = `
+    <div class="big">Crash</div>
+    <div class="meta">Set your cashout and pray it doesn’t blow up first.</div>
+    <div class="sep"></div>
+    <div class="row">
+      <input class="input" id="cr_bet" placeholder="Bet amount" inputmode="numeric" />
+      <input class="input" id="cr_cashout" placeholder="Cashout multiplier (1.1 - 20.0)" value="1.50" />
+    </div>
+    ${quickBetsHtml("setCrashBet")}
+    <div class="row" style="margin-top:10px">
+      <button class="btn primary" id="cr_play">Start</button>
+      <span class="pill" id="cr_result">Ready.</span>
+    </div>
+    <div class="sep"></div>
+    <div class="crashTrack" id="cr_track">1.00×</div>
+  `;
+  window.setCrashBet = (n) => $("cr_bet").value = n;
+
+  $("cr_play").onclick = async () => {
+    try{
+      const bet = Number($("cr_bet").value);
+      const cashout = Number($("cr_cashout").value);
+      const out = await api("/api/game-crash","POST",{ bet, cashout });
+      $("balance").textContent = fmt(out.balance);
+      animateCrash(out.crashPoint, out.cashout, out.win, out.payout);
+    }catch(e){ alert(e.message); }
+  };
+}
+
+function animateCrash(crashPoint, cashout, win, payout){
+  if (state.crashAnim) cancelAnimationFrame(state.crashAnim);
+  const target = Math.min(crashPoint, cashout);
+  const start = performance.now();
+  const duration = 1200 + Math.min(2000, target*220);
+
+  const tick = (t) => {
+    const p = Math.min(1, (t - start)/duration);
+    const eased = 1 - Math.pow(1-p, 3);
+    const mult = 1 + (target - 1) * eased;
+    $("cr_track").textContent = mult.toFixed(2) + "×";
+    if (p < 1) state.crashAnim = requestAnimationFrame(tick);
+    else {
+      if (win){
+        $("cr_result").innerHTML = `Cashed at <b>${cashout.toFixed(2)}×</b> • WIN • Payout: <b>${fmt(payout)}</b> • (Crash: ${crashPoint.toFixed(2)}×)`;
+      } else {
+        $("cr_result").innerHTML = `💥 CRASH at <b>${crashPoint.toFixed(2)}×</b> • Lost.`;
+        $("cr_track").textContent = crashPoint.toFixed(2) + "×";
+      }
+    }
+  };
+  state.crashAnim = requestAnimationFrame(tick);
+}
+
+function renderBlackjack(){
+  $("panel_blackjack").innerHTML = `
+    <div class="big">Blackjack</div>
+    <div class="meta"><b>Underground Donut Bet</b> • Beat 21 without busting.</div>
+    <div class="sep"></div>
+    <div class="row">
+      <input class="input" id="bj_bet" placeholder="Bet amount" inputmode="numeric" />
+      <button class="btn primary" id="bj_start">Deal</button>
+      <button class="btn" id="bj_hit" disabled>Hit</button>
+      <button class="btn" id="bj_stand" disabled>Stand</button>
+    </div>
+    ${quickBetsHtml("setBjBet")}
+    <div class="sep"></div>
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <div class="pill" id="bj_status">Ready.</div>
+      <div class="pill">Blackjack pays <b>2.5×</b> total</div>
+    </div>
+    <div class="sep"></div>
+    <div class="meta">Dealer</div>
+    <div class="cards" id="bj_dealer"></div>
+    <div style="height:10px"></div>
+    <div class="meta">You</div>
+    <div class="cards" id="bj_player"></div>
+  `;
+
+  window.setBjBet = (n) => $("bj_bet").value = n;
+
+  $("bj_start").onclick = async () => {
+    try{
+      const bet = Number($("bj_bet").value);
+      const out = await api("/api/game-blackjack-start","POST",{ bet });
+      $("balance").textContent = fmt(out.balance);
+      paintBJ(out.state);
+    }catch(e){ alert(e.message); }
+  };
+  $("bj_hit").onclick = async () => {
+    try{
+      const out = await api("/api/game-blackjack-hit","POST",{});
+      $("balance").textContent = fmt(out.balance);
+      paintBJ(out.state);
+    }catch(e){ alert(e.message); }
+  };
+  $("bj_stand").onclick = async () => {
+    try{
+      const out = await api("/api/game-blackjack-stand","POST",{});
+      $("balance").textContent = fmt(out.balance);
+      paintBJ(out.state);
+    }catch(e){ alert(e.message); }
+  };
+}
+function paintBJ(st){
+  $("bj_dealer").innerHTML = st.dealer.map(c=>`<div class="cardMini">${c.r}${c.s}</div>`).join("");
+  $("bj_player").innerHTML = st.player.map(c=>`<div class="cardMini">${c.r}${c.s}</div>`).join("");
+  $("bj_hit").disabled = st.done;
+  $("bj_stand").disabled = st.done;
+
+  if (!st.done){
+    $("bj_status").innerHTML = `Bet: <b>${fmt(st.bet)}</b> • Your total: <b>${st.playerValue}</b>`;
+  } else {
+    const msg =
+      st.result === "win" ? `WIN • Payout: <b>${fmt(st.payout)}</b> • (${st.playerValue} vs ${st.dealerValue})` :
+      st.result === "push" ? `Push • Returned: <b>${fmt(st.payout)}</b> • (${st.playerValue} vs ${st.dealerValue})` :
+      st.result === "blackjack" ? `BLACKJACK 🔥 • Payout: <b>${fmt(st.payout)}</b>` :
+      st.result === "dealer_blackjack" ? `Dealer blackjack. Lost.` :
+      st.result === "bust" ? `Bust 💀 Lost.` :
+      `Ended: ${st.result}`;
+    $("bj_status").innerHTML = msg;
+  }
+}
+async function refreshBlackjackState(){
+  if (!state.me) return;
+  try{
+    const out = await api("/api/game-blackjack-state");
+    if (out.state) paintBJ(out.state);
+  }catch{}
+}
+
+// init
+renderBlackjack();
+renderCoinflip();
+renderCrash();
+refreshMe();
+
+==== FILE: admin.js ====
+const $ = (id) => document.getElementById(id);
+
+function fmt(n){ return Number(n).toLocaleString(); }
+function esc(s){
+  return String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;").replaceAll("'","&#039;");
+}
+async function api(path, method="GET", body){
+  const res = await fetch(path, {
+    method,
+    headers: body ? {"Content-Type":"application/json"} : undefined,
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const data = await res.json().catch(()=> ({}));
+  if (!res.ok) throw new Error(data.error || "Request failed");
+  return data;
+}
+
+$("btnAdminLogin").onclick = async () => {
+  try{
+    const code = $("code").value.trim();
+    await api("/api/admin-login","POST",{ code });
+    $("adminLogin").style.display = "none";
+    $("adminBody").style.display = "";
+    $("btnAdminLogout").style.display = "";
+    await refresh();
+  }catch(e){ alert(e.message); }
+};
+
+$("btnAdminLogout").onclick = async () => {
+  await api("/api/admin-logout","POST",{});
+  $("adminLogin").style.display = "";
+  $("adminBody").style.display = "none";
+  $("btnAdminLogout").style.display = "none";
+};
+
+$("btnRefresh").onclick = refresh;
+
+async function refresh(){
+  try{
+    const data = await api("/api/admin-orders");
+    const root = $("orders");
+    root.innerHTML = "";
+    if (!data.orders.length){
+      root.innerHTML = `<div class="meta">No orders.</div>`;
+      return;
+    }
+    for (const o of data.orders){
+      root.innerHTML += `
+        <div class="order">
+          <div class="top">
+            <div style="font-weight:900">
+              #${o.id} • ${o.type.toUpperCase()} • ${fmt(o.amount)} • <span style="color:var(--muted)">${esc(o.ign)}</span>
+            </div>
+            <span class="badge ${o.status}">${o.status}</span>
+          </div>
+          <div class="meta">User balance: ${fmt(o.balance)} • Created: ${o.created_at}</div>
+          ${o.note ? `<div class="meta">Note: ${esc(o.note)}</div>` : ""}
+          <div class="row" style="margin-top:10px">
+            <button class="btn good" ${o.status!=="pending"?"disabled":""} onclick="confirmOrder('${o.id}')">Confirm</button>
+            <button class="btn danger" ${o.status!=="pending"?"disabled":""} onclick="rejectOrder('${o.id}')">Reject</button>
+          </div>
+        </div>
+      `;
+    }
+  }catch(e){ alert(e.message); }
+}
+
+window.confirmOrder = async (id) => { try{ await api("/api/admin-confirm","POST",{ id }); await refresh(); }catch(e){ alert(e.message); } };
+window.rejectOrder  = async (id) => { try{ await api("/api/admin-reject","POST",{ id }); await refresh(); }catch(e){ alert(e.message); } };
+
+==== FILE: api/_lib.js ====
+import { kv } from "@vercel/kv";
+import bcrypt from "bcryptjs";
+import crypto from "crypto";
+
+export const ADMIN_CODE = process.env.ADMIN_CODE || "1871";
+export const BONUS = 10000;
+export const MIN_WITHDRAW = 500000;
+
+export function json(res, status, data){
+  res.statusCode = status;
+  res.setHeader("Content-Type","application/json");
+  res.end(JSON.stringify(data));
+}
+export function parseBody(req){
+  return new Promise((resolve, reject) => {
+    let raw = "";
+    req.on("data", (c)=> raw += c);
+    req.on("end", ()=> {
+      try{ resolve(raw ? JSON.parse(raw) : {}); }
+      catch(e){ reject(e); }
+    });
+  });
+}
+export function getCookie(req, name){
+  const cookie = req.headers.cookie || "";
+  const parts = cookie.split(";").map(x=>x.trim());
+  for (const p of parts){
+    const [k, ...rest] = p.split("=");
+    if (k === name) return decodeURIComponent(rest.join("=") || "");
+  }
+  return null;
+}
+export function setCookie(res, name, value, opts={}){
+  const base = `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; SameSite=Lax`;
+  const extra = [
+    opts.maxAge != null ? `Max-Age=${opts.maxAge}` : "",
+    opts.secure ? "Secure" : ""
+  ].filter(Boolean).join("; ");
+  res.setHeader("Set-Cookie", extra ? `${base}; ${extra}` : base);
+}
+export async function requireUser(req){
+  const token = getCookie(req, "udb_session");
+  if (!token) return null;
+  const sess = await kv.get(`session:${token}`);
+  return sess || null; // { userId, admin }
+}
+export function makeId(prefix=""){
+  return prefix + crypto.randomBytes(10).toString("hex");
+}
+export async function getUserByIgn(ign){
+  return await kv.get(`user:ign:${ign}`);
+}
+export async function getUserById(id){
+  return await kv.get(`user:id:${id}`);
+}
+export async function saveUser(user){
+  await kv.set(`user:id:${user.id}`, user);
+  await kv.set(`user:ign:${user.ign}`, user);
+}
+export async function addOrder(order){
+  await kv.set(`order:${order.id}`, order);
+  await kv.lpush("orders:all", order.id);
+  await kv.lpush(`orders:user:${order.userId}`, order.id);
+}
+export async function getOrder(id){
+  return await kv.get(`order:${id}`);
+}
+export async function saveOrder(order){
+  await kv.set(`order:${order.id}`, order);
+}
+export async function listOrderIds(listKey, limit=50){
+  return await kv.lrange(listKey, 0, limit-1);
+}
+export async function safeChangeBalance(userId, delta){
+  const u = await getUserById(userId);
+  if (!u) return { ok:false, error:"User missing" };
+  const next = u.balance + delta;
+  if (next < 0) return { ok:false, error:"Insufficient balance" };
+  u.balance = next;
+  await saveUser(u);
+  return { ok:true, balance: next };
+}
+
+// Blackjack helpers
+export function shuffle(arr){
+  for (let i = arr.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+export function freshDeck(){
+  const suits = ["♠","♥","♦","♣"];
+  const ranks = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
+  const deck = [];
+  for (const s of suits) for (const r of ranks) deck.push({ r, s });
+  return shuffle(deck);
+}
+export function handValue(cards){
+  let total = 0, aces = 0;
+  for (const c of cards){
+    if (c.r === "A"){ total += 11; aces++; }
+    else if (["K","Q","J"].includes(c.r)) total += 10;
+    else total += Number(c.r);
+  }
+  while (total > 21 && aces > 0){ total -= 10; aces--; }
+  return total;
+}
+export function publicBJ(st){
+  const dealerPublic = st.done ? st.dealer : [st.dealer[0], { r:"?", s:"?" }];
+  return {
+    bet: st.bet,
+    player: st.player,
+    dealer: dealerPublic,
+    done: st.done,
+    result: st.result,
+    payout: st.payout,
+    playerValue: handValue(st.player),
+    dealerValue: st.done ? handValue(st.dealer) : null
+  };
+}
+export async function getBJ(userId){ return await kv.get(`bj:${userId}`); }
+export async function setBJ(userId, st){ await kv.set(`bj:${userId}`, st); }
+
+export async function hashPassword(pw){ return await bcrypt.hash(pw, 12); }
+export async function checkPassword(pw, hash){ return await bcrypt.compare(pw, hash); }
+
+==== FILE: api/auth-register.js ====
+import { json, parseBody, BONUS, makeId, getUserByIgn, saveUser, hashPassword } from "./_lib.js";
+
+export default async function handler(req, res){
+  if (req.method !== "POST") return json(res, 405, { error:"Method not allowed" });
+  try{
+    const { ign, password } = await parseBody(req);
+    const cleanIgn = String(ign||"").trim().toLowerCase();
+    if (!cleanIgn || cleanIgn.length < 3 || cleanIgn.length > 20) return json(res, 400, { error:"IGN must be 3-20 chars" });
+    if (!password || String(password).length < 6) return json(res, 400, { error:"Password must be at least 6 chars" });
+
+    const exists = await getUserByIgn(cleanIgn);
+    if (exists) return json(res, 409, { error:"IGN already registered" });
+
+    const user = {
+      id: makeId("u_"),
+      ign: cleanIgn,
+      passwordHash: await hashPassword(String(password)),
+      balance: BONUS,
+      bonusClaimed: 1,
+      createdAt: new Date().toISOString()
+    };
+    await saveUser(user);
+    return json(res, 200, { ok:true, message:`Registered. ${BONUS.toLocaleString()} bonus added (one-time).` });
+  }catch{
+    return json(res, 500, { error:"Server error" });
+  }
+}
+
+==== FILE: api/auth-login.js ====
+import { kv } from "@vercel/kv";
+import { json, parseBody, getUserByIgn, checkPassword, makeId, setCookie } from "./_lib.js";
+
+export default async function handler(req, res){
+  if (req.method !== "POST") return json(res, 405, { error:"Method not allowed" });
+  try{
+    const { ign, password } = await parseBody(req);
+    const cleanIgn = String(ign||"").trim().toLowerCase();
+    const user = await getUserByIgn(cleanIgn);
+    if (!user) return json(res, 401, { error:"Invalid login" });
+
+    const ok = await checkPassword(String(password||""), user.passwordHash);
+    if (!ok) return json(res, 401, { error:"Invalid login" });
+
+    const token = makeId("s_");
+    await kv.set(`session:${token}`, { userId: user.id, admin: false }, { ex: 60*60*24*7 });
+    setCookie(res, "udb_session", token, { maxAge: 60*60*24*7, secure: true });
+
+    return json(res, 200, { ok:true });
+  }catch{
+    return json(res, 500, { error:"Server error" });
+  }
+}
+
+==== FILE: api/auth-logout.js ====
+import { kv } from "@vercel/kv";
+import { json, getCookie, setCookie } from "./_lib.js";
+
+export default async function handler(req, res){
+  if (req.method !== "POST") return json(res, 405, { error:"Method not allowed" });
+  const token = getCookie(req, "udb_session");
+  if (token) await kv.del(`session:${token}`);
+  setCookie(res, "udb_session", "", { maxAge: 0, secure: true });
+  return json(res, 200, { ok:true });
+}
+
+==== FILE: api/me.js ====
+import { json, requireUser, getUserById } from "./_lib.js";
+
+export default async function handler(req, res){
+  const sess = await requireUser(req);
+  if (!sess?.userId) return json(res, 401, { error:"Not logged in" });
+  const u = await getUserById(sess.userId);
+  if (!u) return json(res, 401, { error:"Not logged in" });
+  return json(res, 200, { user: { id: u.id, ign: u.ign, balance: u.balance } });
+}
+
+==== FILE: api/orders-deposit.js ====
+import { json, parseBody, requireUser, makeId, addOrder } from "./_lib.js";
+
+export default async function handler(req, res){
+  if (req.method !== "POST") return json(res, 405, { error:"Method not allowed" });
+  const sess = await requireUser(req);
+  if (!sess?.userId) return json(res, 401, { error:"Not logged in" });
+
+  const { amount, note } = await parseBody(req);
+  const amt = Math.floor(Number(amount));
+  if (!Number.isFinite(amt) || amt <= 0) return json(res, 400, { error:"Invalid amount" });
+
+  const order = {
+    id: makeId("o_"),
+    userId: sess.userId,
+    type: "deposit",
+    amount: amt,
+    note: String(note||"").slice(0,200),
+    status: "pending",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+  await addOrder(order);
+  return json(res, 200, { ok:true, message:"Deposit request created. Usually ~5 minutes, can take up to 30 minutes (manual confirmation)." });
+}
+
+==== FILE: api/orders-withdraw.js ====
+import { json, parseBody, requireUser, makeId, addOrder, MIN_WITHDRAW, getUserById } from "./_lib.js";
+
+export default async function handler(req, res){
+  if (req.method !== "POST") return json(res, 405, { error:"Method not allowed" });
+  const sess = await requireUser(req);
+  if (!sess?.userId) return json(res, 401, { error:"Not logged in" });
+
+  const { amount, note } = await parseBody(req);
+  const amt = Math.floor(Number(amount));
+  if (!Number.isFinite(amt) || amt <= 0) return json(res, 400, { error:"Invalid amount" });
+  if (amt < MIN_WITHDRAW) return json(res, 400, { error:`Minimum withdrawal is ${MIN_WITHDRAW.toLocaleString()}` });
+
+  const u = await getUserById(sess.userId);
+  if (!u || u.balance < amt) return json(res, 400, { error:"Insufficient balance" });
+
+  const order = {
+    id: makeId("o_"),
+    userId: sess.userId,
+    type: "withdraw",
+    amount: amt,
+    note: String(note||"").slice(0,200),
+    status: "pending",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+  await addOrder(order);
+  return json(res, 200, { ok:true, message:"Withdrawal request created. Usually ~5 minutes, can take up to 30 minutes (manual confirmation)." });
+}
+
+==== FILE: api/orders-mine.js ====
+import { json, requireUser, listOrderIds, getOrder } from "./_lib.js";
+
+export default async function handler(req, res){
+  const sess = await requireUser(req);
+  if (!sess?.userId) return json(res, 401, { error:"Not logged in" });
+
+  const ids = await listOrderIds(`orders:user:${sess.userId}`, 50);
+  const orders = [];
+  for (const id of ids){
+    const o = await getOrder(id);
+    if (o) orders.push({ id: o.id, type: o.type, amount: o.amount, note: o.note, status: o.status, created_at: o.createdAt });
+  }
+  return json(res, 200, { orders });
+}
+
+==== FILE: api/admin-login.js ====
+import { kv } from "@vercel/kv";
+import { json, parseBody, ADMIN_CODE, makeId, setCookie } from "./_lib.js";
+
+export default async function handler(req, res){
+  if (req.method !== "POST") return json(res, 405, { error:"Method not allowed" });
+
+  const { code } = await parseBody(req);
+  if (String(code||"") !== ADMIN_CODE) return json(res, 401, { error:"Wrong admin code" });
+
+  const token = makeId("a_");
+  await kv.set(`session:${token}`, { userId: null, admin: true }, { ex: 60*60*8 });
+  setCookie(res, "udb_admin", token, { maxAge: 60*60*8, secure: true });
+
+  return json(res, 200, { ok:true });
+}
+
+==== FILE: api/admin-logout.js ====
+import { kv } from "@vercel/kv";
+import { json, getCookie, setCookie } from "./_lib.js";
+
+export default async function handler(req, res){
+  if (req.method !== "POST") return json(res, 405, { error:"Method not allowed" });
+
+  const token = getCookie(req, "udb_admin");
+  if (token) await kv.del(`session:${token}`);
+  setCookie(res, "udb_admin", "", { maxAge: 0, secure: true });
+
+  return json(res, 200, { ok:true });
+}
+
+==== FILE: api/admin-orders.js ====
+import { kv } from "@vercel/kv";
+import { json, getCookie, listOrderIds, getOrder, getUserById } from "./_lib.js";
+
+export default async function handler(req, res){
+  const token = getCookie(req, "udb_admin");
+  if (!token) return json(res, 403, { error:"Admin only" });
+  const sess = await kv.get(`session:${token}`);
+  if (!sess?.admin) return json(res, 403, { error:"Admin only" });
+
+  const ids = await listOrderIds("orders:all", 200);
+  const orders = [];
+  for (const id of ids){
+    const o = await getOrder(id);
+    if (!o) continue;
+    const u = await getUserById(o.userId);
+    orders.push({
+      id: o.id,
+      type: o.type,
+      amount: o.amount,
+      note: o.note,
+      status: o.status,
+      created_at: o.createdAt,
+      ign: u?.ign || "unknown",
+      balance: u?.balance ?? 0
+    });
+  }
+  orders.sort((a,b)=> (a.status === "pending" ? -1 : 1) - (b.status === "pending" ? -1 : 1));
+  return json(res, 200, { orders });
+}
+
+==== FILE: api/admin-confirm.js ====
+import { kv } from "@vercel/kv";
+import { json, parseBody, getCookie, getOrder, saveOrder, getUserById, saveUser } from "./_lib.js";
+
+export default async function handler(req, res){
+  if (req.method !== "POST") return json(res, 405, { error:"Method not allowed" });
+
+  const token = getCookie(req, "udb_admin");
+  const sess = token ? await kv.get(`session:${token}`) : null;
+  if (!sess?.admin) return json(res, 403, { error:"Admin only" });
+
+  const { id } = await parseBody(req);
+  const order = await getOrder(String(id||""));
+  if (!order) return json(res, 404, { error:"Not found" });
+  if (order.status !== "pending") return json(res, 400, { error:"Already processed" });
+
+  const user = await getUserById(order.userId);
+  if (!user) return json(res, 404, { error:"User not found" });
+
+  if (order.type === "deposit"){
+    user.balance += order.amount;
+    await saveUser(user);
+  } else {
+    if (user.balance < order.amount){
+      order.status = "rejected";
+      order.updatedAt = new Date().toISOString();
+      await saveOrder(order);
+      return json(res, 400, { error:"User no longer has balance. Order rejected." });
+    }
+    user.balance -= order.amount;
+    await saveUser(user);
+  }
+
+  order.status = "confirmed";
+  order.updatedAt = new Date().toISOString();
+  await saveOrder(order);
+
+  return json(res, 200, { ok:true });
+}
+
+==== FILE: api/admin-reject.js ====
+import { kv } from "@vercel/kv";
+import { json, parseBody, getCookie, getOrder, saveOrder } from "./_lib.js";
+
+export default async function handler(req, res){
+  if (req.method !== "POST") return json(res, 405, { error:"Method not allowed" });
+
+  const token = getCookie(req, "udb_admin");
+  const sess = token ? await kv.get(`session:${token}`) : null;
+  if (!sess?.admin) return json(res, 403, { error:"Admin only" });
+
+  const { id } = await parseBody(req);
+  const order = await getOrder(String(id||""));
+  if (!order) return json(res, 404, { error:"Not found" });
+  if (order.status !== "pending") return json(res, 400, { error:"Already processed" });
+
+  order.status = "rejected";
+  order.updatedAt = new Date().toISOString();
+  await saveOrder(order);
+
+  return json(res, 200, { ok:true });
+}
+
+==== FILE: api/game-coinflip.js ====
+import { json, parseBody, requireUser, safeChangeBalance } from "./_lib.js";
+
+export default async function handler(req, res){
+  if (req.method !== "POST") return json(res, 405, { error:"Method not allowed" });
+  const sess = await requireUser(req);
+  if (!sess?.userId) return json(res, 401, { error:"Not logged in" });
+
+  const { bet, pick } = await parseBody(req);
+  const b = Math.floor(Number(bet));
+  const p = String(pick||"").toLowerCase();
+  if (!Number.isFinite(b) || b <= 0) return json(res, 400, { error:"Invalid bet" });
+  if (!["heads","tails"].includes(p)) return json(res, 400, { error:"Pick heads or tails" });
+
+  const debit = await safeChangeBalance(sess.userId, -b);
+  if (!debit.ok) return json(res, 400, { error: debit.error });
+
+  const result = Math.random() < 0.5 ? "heads" : "tails";
+  const win = result === p;
+
+  let payout = 0;
+  if (win){
+    const profit = Math.floor(b * 0.96);
+    payout = b + profit;
+    await safeChangeBalance(sess.userId, payout);
+  }
+
+  const final = await safeChangeBalance(sess.userId, 0);
+  return json(res, 200, { ok:true, result, win, payout, balance: final.balance });
+}
+
+==== FILE: api/game-crash.js ====
+import { json, parseBody, requireUser, safeChangeBalance } from "./_lib.js";
+
+export default async function handler(req, res){
+  if (req.method !== "POST") return json(res, 405, { error:"Method not allowed" });
+  const sess = await requireUser(req);
+  if (!sess?.userId) return json(res, 401, { error:"Not logged in" });
+
+  const { bet, cashout } = await parseBody(req);
+  const b = Math.floor(Number(bet));
+  const c = Number(cashout);
+
+  if (!Number.isFinite(b) || b <= 0) return json(res, 400, { error:"Invalid bet" });
+  if (!Number.isFinite(c) || c < 1.1 || c > 20) return json(res, 400, { error:"Cashout must be between 1.1 and 20" });
+
+  const debit = await safeChangeBalance(sess.userId, -b);
+  if (!debit.ok) return json(res, 400, { error: debit.error });
+
+  const r = Math.random();
+  let crashPoint = 1 + (-Math.log(1 - r)) * 1.25;
+  crashPoint = Math.min(crashPoint, 30);
+  crashPoint = Math.max(1.01, crashPoint - 0.05);
+
+  const win = c <= crashPoint;
+  let payout = 0;
+  if (win){
+    payout = Math.floor(b * c);
+    await safeChangeBalance(sess.userId, payout);
+  }
+
+  const final = await safeChangeBalance(sess.userId, 0);
+  return json(res, 200, { ok:true, crashPoint: Number(crashPoint.toFixed(2)), cashout: Number(c.toFixed(2)), win, payout, balance: final.balance });
+}
+
+==== FILE: api/game-blackjack-start.js ====
+import { json, parseBody, requireUser, safeChangeBalance, freshDeck, handValue, setBJ, publicBJ } from "./_lib.js";
+
+export default async function handler(req, res){
+  if (req.method !== "POST") return json(res, 405, { error:"Method not allowed" });
+  const sess = await requireUser(req);
+  if (!sess?.userId) return json(res, 401, { error:"Not logged in" });
+
+  const { bet } = await parseBody(req);
+  const b = Math.floor(Number(bet));
+  if (!Number.isFinite(b) || b <= 0) return json(res, 400, { error:"Invalid bet" });
+
+  const debit = await safeChangeBalance(sess.userId, -b);
+  if (!debit.ok) return json(res, 400, { error: debit.error });
+
+  const deck = freshDeck();
+  const player = [deck.pop(), deck.pop()];
+  const dealer = [deck.pop(), deck.pop()];
+  const st = { bet: b, deck, player, dealer, done:false, result:null, payout:0 };
+
+  const pv = handValue(player);
+  const dv = handValue(dealer);
+  if (pv === 21 || dv === 21){
+    st.done = true;
+    if (pv === 21 && dv !== 21){
+      st.result = "blackjack";
+      st.payout = Math.floor(b * 2.5);
+      await safeChangeBalance(sess.userId, st.payout);
+    } else if (pv === 21 && dv === 21){
+      st.result = "push";
+      st.payout = b;
+      await safeChangeBalance(sess.userId, st.payout);
+    } else {
+      st.result = "dealer_blackjack";
+      st.payout = 0;
+    }
+  }
+
+  await setBJ(sess.userId, st);
+  const final = await safeChangeBalance(sess.userId, 0);
+  return json(res, 200, { ok:true, state: publicBJ(st), balance: final.balance });
+}
+
+==== FILE: api/game-blackjack-hit.js ====
+import { json, requireUser, getBJ, setBJ, handValue, publicBJ, safeChangeBalance } from "./_lib.js";
+
+export default async function handler(req, res){
+  if (req.method !== "POST") return json(res, 405, { error:"Method not allowed" });
+  const sess = await requireUser(req);
+  if (!sess?.userId) return json(res, 401, { error:"Not logged in" });
+
+  const st = await getBJ(sess.userId);
+  if (!st) return json(res, 400, { error:"No active blackjack" });
+  if (st.done) return json(res, 400, { error:"Hand finished" });
+
+  st.player.push(st.deck.pop());
+  const pv = handValue(st.player);
+  if (pv > 21){
+    st.done = true;
+    st.result = "bust";
+    st.payout = 0;
+  }
+
+  await setBJ(sess.userId, st);
+  const final = await safeChangeBalance(sess.userId, 0);
+  return json(res, 200, { ok:true, state: publicBJ(st), balance: final.balance });
+}
+
+==== FILE: api/game-blackjack-stand.js ====
+import { json, requireUser, getBJ, setBJ, handValue, publicBJ, safeChangeBalance } from "./_lib.js";
+
+export default async function handler(req, res){
+  if (req.method !== "POST") return json(res, 405, { error:"Method not allowed" });
+  const sess = await requireUser(req);
+  if (!sess?.userId) return json(res, 401, { error:"Not logged in" });
+
+  const st = await getBJ(sess.userId);
+  if (!st) return json(res, 400, { error:"No active blackjack" });
+  if (st.done) return json(res, 400, { error:"Hand finished" });
+
+  while (handValue(st.dealer) < 17) st.dealer.push(st.deck.pop());
+
+  const pv = handValue(st.player);
+  const dv = handValue(st.dealer);
+
+  st.done = true;
+  if (dv > 21 || pv > dv){
+    st.result = "win";
+    st.payout = st.bet * 2;
+    await safeChangeBalance(sess.userId, st.payout);
+  } else if (pv === dv){
+    st.result = "push";
+    st.payout = st.bet;
+    await safeChangeBalance(sess.userId, st.payout);
+  } else {
+    st.result = "lose";
+    st.payout = 0;
+  }
+
+  await setBJ(sess.userId, st);
+  const final = await safeChangeBalance(sess.userId, 0);
+  return json(res, 200, { ok:true, state: publicBJ(st), balance: final.balance });
+}
+
+==== FILE: api/game-blackjack-state.js ====
+import { json, requireUser, getBJ, publicBJ, safeChangeBalance } from "./_lib.js";
+
+export default async function handler(req, res){
+  const sess = await requireUser(req);
+  if (!sess?.userId) return json(res, 401, { error:"Not logged in" });
+
+  const st = await getBJ(sess.userId);
+  const final = await safeChangeBalance(sess.userId, 0);
+  return json(res, 200, { ok:true, state: st ? publicBJ(st) : null, balance: final.balance });
+}
